@@ -1,0 +1,87 @@
+flowchart TB
+  subgraph API["API Layer (HTTP)"]
+    NC["NotificationController"]
+    SC["SegmentController"]
+    BJC["BatchJobController"]
+    CRSC["CampaignRecurringScheduleController"]
+    EH["ApiExceptionHandler"]
+  end
+
+  subgraph SVC["Service Layer (Use-cases)"]
+    NCS["NotificationCommandService"]
+    SCS["SegmentCommandService"]
+    BJCS["BatchJobCommandService"]
+    BJR["BatchJobRunner (Scheduled)"]
+    CRR["CampaignRecurringScheduleRunner (Scheduled)"]
+    MAT["CampaignScheduleMaterializer"]
+    SVR["SegmentResolver (interface)"]
+    DBR["DbSegmentResolver"]
+    TVR["TemplateVariableRules"]
+    TR["TemplateRenderer"]
+  end
+
+  subgraph QUEUE["Queue / Async"]
+    PQP["PriorityDeliveryQueuePublisher"]
+    Q["Delivery Queue(s)\n(priority lanes)"]
+    W["Delivery Worker(s)\n(consumers)"]
+  end
+
+  subgraph PERSIST["Persistence Layer"]
+    NR["NotificationRepository"]
+    NDR["NotificationDeliveryRepository"]
+    NTR["NotificationTemplateRepository"]
+    UER["UserEndpointRepository"]
+    SMR["SegmentMemberRepository"]
+    BJR2["BatchJobRepository"]
+    CSR["CampaignRecurringScheduleRepository"]
+  end
+
+  subgraph DB["Database"]
+    T[(Tables:\nnotifications,\ndeliveries,\ntemplates,\nendpoints,\nsegments,\nbatch_jobs,\nrecurring_schedules)]
+  end
+
+  %% API to services
+  NC --> NCS
+  SC --> SCS
+  BJC --> BJCS
+  CRSC --> CRR
+  EH -. handles .-> NC
+  EH -. handles .-> SC
+  EH -. handles .-> BJC
+  EH -. handles .-> CRSC
+
+  %% Services to persistence
+  NCS --> NTR
+  NCS --> UER
+  NCS --> NR
+  NCS --> NDR
+  NCS --> TVR
+  NCS --> PQP
+
+  SCS --> SMR
+  BJCS --> BJR2
+  BJR --> BJR2
+  BJR --> SVR
+  SVR --> DBR
+  DBR --> SMR
+  BJR --> NCS
+
+  CRR --> CSR
+  CRR --> SVR
+  CRR --> UER
+  CRR --> MAT
+  MAT --> NCS
+
+  %% Queue
+  PQP --> Q
+  Q --> W
+  W --> NDR
+
+  %% Persistence to DB
+  NR --> T
+  NDR --> T
+  NTR --> T
+  UER --> T
+  SMR --> T
+  BJR2 --> T
+  CSR --> T

@@ -1,0 +1,53 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/notifications
+    username: "sarveshnerurkar"
+    password: "sarveshnerurkar"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+  cloud:
+    aws:
+      region:
+        static: ap-south-1
+      credentials:
+        access-key: <dummy-access-key>
+        secret-key: <dummy-secret-key>
+      sqs:
+        endpoint: http://localhost:4566
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  campaign:
+    materialize:
+      chunkSize: 500
+    defaultTemplateKey: campaign.default
+  monitoring:
+    failed:
+      intervalMs: 60000
+      windowMinutes: 5
+      sampleSize: 10
+  sqs:
+    deliveryQueueName: notification-deliveries
+    deliveryQueueHighName: notification-deliveries-high
+    deliveryQueueLowName: notification-deliveries-low
+  scheduler:
+    pollIntervalMs: 2000
+    lockSeconds: 60
+    batchSize: 50
+    enabled: ${APP_SCHEDULER_ENABLED:true}
+  worker:
+    priority: ${APP_WORKER_PRIORITY:NORMAL}
+  delivery:
+    maxAttempts: 3
+    backoffBaseSeconds: 3
